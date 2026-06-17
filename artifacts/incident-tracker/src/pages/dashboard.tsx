@@ -74,25 +74,21 @@ export default function Dashboard() {
           title="Open Incidents" 
           value={summary?.open} 
           loading={isLoadingSummary} 
-          color="text-zinc-300"
         />
         <SummaryCard 
           title="In Progress" 
           value={summary?.inProgress} 
           loading={isLoadingSummary} 
-          color="text-blue-400"
         />
         <SummaryCard 
           title="P1/P2 Active" 
           value={summary ? summary.p1 + summary.p2 : undefined} 
           loading={isLoadingSummary} 
-          color="text-orange-500"
         />
         <SummaryCard 
           title="Resolved Today" 
           value={summary?.resolved} 
           loading={isLoadingSummary} 
-          color="text-emerald-400"
         />
       </motion.div>
 
@@ -164,7 +160,7 @@ export default function Dashboard() {
   );
 }
 
-function SummaryCard({ title, value, loading, color }: { title: string, value?: number, loading: boolean, color?: string }) {
+function SummaryCard({ title, value, loading }: { title: string, value?: number, loading: boolean }) {
   return (
     <Card className="shadow-sm border-border bg-card overflow-hidden relative group">
       <CardHeader className="p-4 pb-2">
@@ -174,7 +170,7 @@ function SummaryCard({ title, value, loading, color }: { title: string, value?: 
         {loading ? (
           <Skeleton className="h-8 w-16" />
         ) : (
-          <div className={`text-3xl font-semibold tracking-tight ${color || "text-foreground"}`}>
+          <div className="text-3xl font-light tracking-tight text-white">
             {value !== undefined ? <AnimatedNumber value={value} /> : 0}
           </div>
         )}
