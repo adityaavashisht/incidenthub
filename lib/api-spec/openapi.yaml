@@ -10,6 +10,14 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: incidents
+    description: Incident operations
+  - name: comments
+    description: Incident comment operations
+  - name: audit
+    description: Audit trail operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
@@ -24,6 +32,232 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List incidents
+      description: Returns all incidents, optionally filtered by status, severity, owner, or affected system
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/IncidentStatus"
+        - name: severity
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/IncidentSeverity"
+        - name: owner
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: affectedSystem
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A list of incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+    post:
+      operationId: createIncident
+      tags: [incidents]
+      summary: Create an incident
+      description: Creates a new incident with an auto-generated ID in the format INC-0001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentInput"
+      responses:
+        "201":
+          description: Incident created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /incidents/{id}:
+    get:
+      operationId: getIncident
+      tags: [incidents]
+      summary: Get an incident
+      description: Returns a single incident by its database id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The incident
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateIncident
+      tags: [incidents]
+      summary: Update an incident
+      description: Updates one or more fields of an incident. Each change is recorded in the audit trail.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: Incident updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /incidents/{id}/comments:
+    get:
+      operationId: listComments
+      tags: [comments]
+      summary: List incident comments
+      description: Returns the chronological comment thread for an incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: addComment
+      tags: [comments]
+      summary: Add an incident comment
+      description: Adds a progress comment to an incident and records it in the audit trail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /incidents/{id}/audit:
+    get:
+      operationId: listAuditEntries
+      tags: [audit]
+      summary: List incident audit trail
+      description: Returns the read-only, append-only audit trail for an incident, newest first
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of audit entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEntry"
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary
+      description: Returns aggregate counts for the dashboard summary cards
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /activity:
+    get:
+      operationId: listRecentActivity
+      tags: [audit]
+      summary: List recent activity
+      description: Returns the most recent audit entries across all incidents
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of recent activity entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEntry"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +267,247 @@ components:
           type: string
       required:
         - status
-
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    IncidentSeverity:
+      type: string
+      enum: [P1, P2, P3, P4]
+    IncidentStatus:
+      type: string
+      enum: [Open, In Progress, Resolved, Closed]
+    Incident:
+      type: object
+      required:
+        - id
+        - code
+        - title
+        - description
+        - severity
+        - status
+        - owner
+        - affectedSystem
+        - raisedAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          description: Human-facing incident ID, e.g. INC-0001
+        title:
+          type: string
+        description:
+          type: string
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        owner:
+          type: string
+        affectedSystem:
+          type: string
+        raisedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    IncidentInput:
+      type: object
+      required:
+        - title
+        - description
+        - severity
+        - owner
+        - affectedSystem
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        owner:
+          type: string
+          minLength: 1
+        affectedSystem:
+          type: string
+          minLength: 1
+    IncidentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        owner:
+          type: string
+          minLength: 1
+        affectedSystem:
+          type: string
+          minLength: 1
+    Comment:
+      type: object
+      required:
+        - id
+        - incidentId
+        - author
+        - body
+        - createdAt
+      properties:
+        id:
+          type: integer
+        incidentId:
+          type: integer
+        author:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    CommentInput:
+      type: object
+      required:
+        - author
+        - body
+      properties:
+        author:
+          type: string
+          minLength: 1
+        body:
+          type: string
+          minLength: 1
+    AuditEntry:
+      type: object
+      required:
+        - id
+        - incidentId
+        - actor
+        - action
+        - createdAt
+      properties:
+        id:
+          type: integer
+        incidentId:
+          type: integer
+        actor:
+          type: string
+        action:
+          type: string
+          description: Human-readable description of what changed
+        field:
+          type: ["string", "null"]
+        oldValue:
+          type: ["string", "null"]
+        newValue:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+    ActivityEntry:
+      type: object
+      required:
+        - id
+        - incidentId
+        - incidentCode
+        - incidentTitle
+        - actor
+        - action
+        - createdAt
+      properties:
+        id:
+          type: integer
+        incidentId:
+          type: integer
+        incidentCode:
+          type: string
+        incidentTitle:
+          type: string
+        actor:
+          type: string
+        action:
+          type: string
+        field:
+          type: ["string", "null"]
+        oldValue:
+          type: ["string", "null"]
+        newValue:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+    DashboardSummary:
+      type: object
+      required:
+        - total
+        - open
+        - inProgress
+        - resolved
+        - closed
+        - p1
+        - p2
+        - p3
+        - p4
+        - byStatus
+        - bySeverity
+      properties:
+        total:
+          type: integer
+        open:
+          type: integer
+        inProgress:
+          type: integer
+        resolved:
+          type: integer
+        closed:
+          type: integer
+        p1:
+          type: integer
+        p2:
+          type: integer
+        p3:
+          type: integer
+        p4:
+          type: integer
+        byStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        bySeverity:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeverityCount"
+    StatusCount:
+      type: object
+      required:
+        - status
+        - count
+      properties:
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        count:
+          type: integer
+    SeverityCount:
+      type: object
+      required:
+        - severity
+        - count
+      properties:
+        severity:
+          $ref: "#/components/schemas/IncidentSeverity"
+        count:
+          type: integer
