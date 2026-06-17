@@ -385,7 +385,7 @@ async function seed() {
     await db.insert(auditTable).values({
       incidentId: incident.id,
       actor: seed.owner,
-      action: `Incident ${code} created`,
+      action: `Incident reported`,
       field: null,
       oldValue: null,
       newValue: "Open",

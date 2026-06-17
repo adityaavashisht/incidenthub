@@ -4,10 +4,10 @@ export function StatusPill({ status, className = "" }: { status: IncidentStatus;
   const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium border";
   
   const colors = {
-    [IncidentStatus.Open]: "bg-gray-100 text-gray-800 border-gray-200",
-    [IncidentStatus.In_Progress]: "bg-blue-50 text-blue-700 border-blue-200",
-    [IncidentStatus.Resolved]: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    [IncidentStatus.Closed]: "bg-gray-100 text-gray-500 border-gray-200 opacity-70",
+    [IncidentStatus.Open]: "bg-transparent text-zinc-300 border-zinc-700",
+    [IncidentStatus.In_Progress]: "bg-transparent text-blue-400 border-blue-500/30",
+    [IncidentStatus.Resolved]: "bg-transparent text-emerald-400 border-emerald-500/30",
+    [IncidentStatus.Closed]: "bg-transparent text-zinc-500 border-zinc-800 opacity-80",
   };
   
   return (

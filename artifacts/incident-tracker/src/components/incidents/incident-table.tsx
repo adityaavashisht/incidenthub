@@ -15,8 +15,10 @@ import { formatRelativeTime } from "@/lib/format";
 import { Search, ArrowUp, ArrowDown, ChevronsUpDown } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-type SortKey = "code" | "title" | "severity" | "status" | "affectedSystem" | "owner" | "raisedAt";
+type SortKey = "title" | "severity" | "status" | "affectedSystem" | "owner" | "raisedAt";
 type SortDir = "asc" | "desc";
 
 const SEVERITY_ORDER: Record<string, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
@@ -104,15 +106,16 @@ export function IncidentTable() {
   }) {
     const active = sortKey === sortField;
     return (
-      <TableHead className={cn("font-medium text-gray-500", className)}>
+      <TableHead className={cn("font-medium text-muted-foreground", className)}>
         <button
           type="button"
           onClick={() => toggleSort(sortField)}
           className={cn(
-            "inline-flex items-center gap-1 hover:text-gray-900 transition-colors",
+            "inline-flex items-center gap-1 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm px-1",
             align === "right" && "flex-row-reverse",
-            active && "text-gray-900",
+            active && "text-foreground",
           )}
+          aria-label={`Sort by ${label} ${active ? (sortDir === "asc" ? "descending" : "ascending") : ""}`}
         >
           {label}
           {active ? (
@@ -122,7 +125,7 @@ export function IncidentTable() {
               <ArrowDown className="w-3.5 h-3.5" />
             )
           ) : (
-            <ChevronsUpDown className="w-3.5 h-3.5 text-gray-300" />
+            <ChevronsUpDown className="w-3.5 h-3.5 opacity-40" />
           )}
         </button>
       </TableHead>
@@ -131,14 +134,14 @@ export function IncidentTable() {
 
   if (isLoading) {
     return (
-      <div className="border rounded-md bg-white overflow-hidden">
-        <div className="p-4 border-b flex gap-3">
-          <Skeleton className="h-9 w-64" />
-          <Skeleton className="h-9 w-32" />
+      <div className="border border-border rounded-md bg-card overflow-hidden">
+        <div className="p-4 border-b border-border flex gap-3">
+          <Skeleton className="h-9 w-64 bg-accent" />
+          <Skeleton className="h-9 w-32 bg-accent" />
         </div>
         <div className="p-4 space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+            <Skeleton key={i} className="h-10 w-full bg-accent" />
           ))}
         </div>
       </div>
@@ -146,20 +149,21 @@ export function IncidentTable() {
   }
 
   return (
-    <div className="border border-gray-200 rounded-md bg-white overflow-hidden shadow-sm">
+    <div className="border border-border rounded-md bg-card overflow-hidden shadow-sm">
       {/* Filters Bar */}
-      <div className="p-3 border-b border-gray-100 flex flex-wrap items-center gap-3 bg-gray-50/50">
+      <div className="p-3 border-b border-border flex flex-wrap items-center gap-3 bg-card/50">
         <div className="relative w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search incidents..."
-            className="pl-9 h-9 bg-white"
+            className="pl-9 h-9 bg-background border-border"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search incidents"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-36 h-9 bg-white">
+          <SelectTrigger className="w-36 h-9 bg-background border-border" aria-label="Filter by status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -170,7 +174,7 @@ export function IncidentTable() {
           </SelectContent>
         </Select>
         <Select value={severityFilter} onValueChange={setSeverityFilter}>
-          <SelectTrigger className="w-36 h-9 bg-white">
+          <SelectTrigger className="w-36 h-9 bg-background border-border" aria-label="Filter by severity">
             <SelectValue placeholder="Severity" />
           </SelectTrigger>
           <SelectContent>
@@ -181,7 +185,7 @@ export function IncidentTable() {
           </SelectContent>
         </Select>
         <Select value={ownerFilter} onValueChange={setOwnerFilter}>
-          <SelectTrigger className="w-40 h-9 bg-white">
+          <SelectTrigger className="w-40 h-9 bg-background border-border" aria-label="Filter by owner">
             <SelectValue placeholder="Owner" />
           </SelectTrigger>
           <SelectContent>
@@ -192,7 +196,7 @@ export function IncidentTable() {
           </SelectContent>
         </Select>
         <Select value={systemFilter} onValueChange={setSystemFilter}>
-          <SelectTrigger className="w-44 h-9 bg-white">
+          <SelectTrigger className="w-44 h-9 bg-background border-border" aria-label="Filter by system">
             <SelectValue placeholder="System" />
           </SelectTrigger>
           <SelectContent>
@@ -206,10 +210,9 @@ export function IncidentTable() {
 
       {/* Table */}
       <Table>
-        <TableHeader className="bg-gray-50/50">
-          <TableRow className="hover:bg-transparent">
-            <SortHeader label="Code" sortField="code" className="w-24" />
-            <SortHeader label="Title" sortField="title" />
+        <TableHeader className="bg-muted/30">
+          <TableRow className="hover:bg-transparent border-border">
+            <SortHeader label="Title" sortField="title" className="w-[35%]" />
             <SortHeader label="Severity" sortField="severity" className="w-24" />
             <SortHeader label="Status" sortField="status" className="w-32" />
             <SortHeader label="System" sortField="affectedSystem" className="w-32" />
@@ -218,33 +221,54 @@ export function IncidentTable() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sorted.length > 0 ? (
-            sorted.map((incident: Incident) => (
-              <TableRow
-                key={incident.id}
-                className="cursor-pointer"
-                onClick={() => navigate(`/incidents/${incident.id}`)}
-              >
-                <TableCell className="font-mono text-[13px] text-gray-500">
-                  {incident.code}
-                </TableCell>
-                <TableCell className="font-medium text-gray-900">{incident.title}</TableCell>
-                <TableCell><SeverityBadge severity={incident.severity} /></TableCell>
-                <TableCell><StatusPill status={incident.status} /></TableCell>
-                <TableCell className="text-gray-600 text-sm">{incident.affectedSystem}</TableCell>
-                <TableCell className="text-gray-600 text-sm">{incident.owner}</TableCell>
-                <TableCell className="text-right text-sm text-gray-500 whitespace-nowrap">
-                  {formatRelativeTime(incident.raisedAt)}
+          <AnimatePresence initial={false}>
+            {sorted.length > 0 ? (
+              sorted.map((incident: Incident, index) => (
+                <motion.tr
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ delay: Math.min(index * 0.05, 0.5), duration: 0.2 }}
+                  key={incident.id}
+                  className="cursor-pointer border-border hover:bg-white/[0.02] focus-visible:outline-none focus-visible:bg-white/[0.04] transition-colors"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      navigate(`/incidents/${incident.id}`);
+                    }
+                  }}
+                  onClick={() => navigate(`/incidents/${incident.id}`)}
+                  aria-label={`Incident ${incident.title}`}
+                >
+                  <TableCell className="font-medium text-foreground max-w-xs">
+                    <Tooltip delayDuration={300}>
+                      <TooltipTrigger asChild>
+                        <div className="truncate w-full text-left outline-none cursor-pointer">
+                          {incident.title}
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" align="start" className="max-w-[400px]">
+                        <p>{incident.title}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell><SeverityBadge severity={incident.severity} /></TableCell>
+                  <TableCell><StatusPill status={incident.status} /></TableCell>
+                  <TableCell className="text-muted-foreground text-sm">{incident.affectedSystem}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm">{incident.owner}</TableCell>
+                  <TableCell className="text-right text-sm text-muted-foreground whitespace-nowrap font-mono opacity-80">
+                    {formatRelativeTime(incident.raisedAt)}
+                  </TableCell>
+                </motion.tr>
+              ))
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                  No incidents found matching your criteria.
                 </TableCell>
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={7} className="h-32 text-center text-gray-500">
-                No incidents found matching your criteria.
-              </TableCell>
-            </TableRow>
-          )}
+            )}
+          </AnimatePresence>
         </TableBody>
       </Table>
     </div>

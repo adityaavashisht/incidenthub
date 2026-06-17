@@ -59,8 +59,8 @@ export function CreateIncidentDialog() {
           setOpen(false);
           form.reset();
           toast({
-            title: "Incident created",
-            description: `${newIncident.code} has been created successfully.`,
+            title: "Incident declared",
+            description: `"${newIncident.title}" has been created successfully.`,
           });
           setLocation(`/incidents/${newIncident.id}`);
         },
@@ -78,15 +78,15 @@ export function CreateIncidentDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="gap-2">
+        <Button size="sm" className="gap-2 bg-white text-black hover:bg-zinc-200 focus-visible:ring-1 focus-visible:ring-ring">
           <Plus className="w-4 h-4" />
           Declare Incident
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] border-border bg-card">
         <DialogHeader>
-          <DialogTitle>Declare Incident</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-white">Declare Incident</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
             Create a new incident. This will immediately notify on-call engineers.
           </DialogDescription>
         </DialogHeader>
@@ -98,9 +98,9 @@ export function CreateIncidentDialog() {
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title</FormLabel>
+                  <FormLabel className="text-white">Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. API Gateway 502s" {...field} />
+                    <Input placeholder="e.g. API Gateway 502s" className="bg-background border-border" {...field} aria-label="Incident title" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -113,10 +113,10 @@ export function CreateIncidentDialog() {
                 name="severity"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Severity</FormLabel>
+                    <FormLabel className="text-white">Severity</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-background border-border" aria-label="Select severity">
                           <SelectValue placeholder="Select severity" />
                         </SelectTrigger>
                       </FormControl>
@@ -136,9 +136,9 @@ export function CreateIncidentDialog() {
                 name="affectedSystem"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Affected System</FormLabel>
+                    <FormLabel className="text-white">Affected System</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. Authentication" {...field} />
+                      <Input placeholder="e.g. Authentication" className="bg-background border-border" {...field} aria-label="Affected system" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -151,9 +151,9 @@ export function CreateIncidentDialog() {
               name="owner"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Owner / Lead</FormLabel>
+                  <FormLabel className="text-white">Owner / Lead</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. @oncall-eng" {...field} />
+                    <Input placeholder="e.g. @oncall-eng" className="bg-background border-border" {...field} aria-label="Incident owner" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -165,13 +165,14 @@ export function CreateIncidentDialog() {
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel className="text-white">Description</FormLabel>
                   <FormControl>
                     <Textarea 
                       placeholder="Brief details about the impact..." 
-                      className="resize-none" 
+                      className="resize-none bg-background border-border" 
                       rows={3} 
                       {...field} 
+                      aria-label="Incident description"
                     />
                   </FormControl>
                   <FormMessage />
@@ -180,10 +181,10 @@ export function CreateIncidentDialog() {
             />
             
             <DialogFooter className="pt-4">
-              <Button variant="outline" type="button" onClick={() => setOpen(false)}>
+              <Button variant="outline" type="button" onClick={() => setOpen(false)} className="border-border text-foreground hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring">
                 Cancel
               </Button>
-              <Button type="submit" disabled={createIncident.isPending}>
+              <Button type="submit" disabled={createIncident.isPending} className="bg-white text-black hover:bg-zinc-200 focus-visible:ring-1 focus-visible:ring-ring">
                 {createIncident.isPending ? "Declaring..." : "Declare Incident"}
               </Button>
             </DialogFooter>

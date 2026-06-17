@@ -1,0 +1,1 @@
+- [framer-motion transient hook error](framer-motion-vite-optimize.md) — "Invalid hook call / multiple copies of React" right after first install is a Vite optimizeDeps glitch; full restart clears it.

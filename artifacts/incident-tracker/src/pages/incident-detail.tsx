@@ -14,7 +14,8 @@ import {
   getGetDashboardSummaryQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Send, CheckCircle2, AlertCircle, Clock, Save, Edit2 } from "lucide-react";
+import { ArrowLeft, Send, Edit2, Save } from "lucide-react";
+import { motion } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,11 +54,11 @@ export default function IncidentDetail() {
   if (isLoadingIncident || !incident) {
     return (
       <div className="p-8 max-w-5xl mx-auto space-y-6 w-full">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-10 w-3/4" />
+        <Skeleton className="h-6 w-32 bg-accent" />
+        <Skeleton className="h-10 w-3/4 bg-accent" />
         <div className="grid grid-cols-3 gap-8 pt-4">
-          <div className="col-span-2 space-y-4"><Skeleton className="h-64 w-full" /></div>
-          <div className="col-span-1 space-y-4"><Skeleton className="h-64 w-full" /></div>
+          <div className="col-span-2 space-y-4"><Skeleton className="h-64 w-full bg-accent" /></div>
+          <div className="col-span-1 space-y-4"><Skeleton className="h-64 w-full bg-accent" /></div>
         </div>
       </div>
     );
@@ -110,19 +111,33 @@ export default function IncidentDetail() {
     queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
   };
 
-  return (
-    <div className="flex-1 p-8 max-w-5xl w-full mx-auto">
-      <Link href="/" className="inline-flex items-center text-sm text-gray-500 hover:text-gray-900 mb-6 transition-colors">
-        <ArrowLeft className="w-4 h-4 mr-1" />
-        Back to Dashboard
-      </Link>
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: { opacity: 1, transition: { staggerChildren: 0.05 } }
+  };
 
-      <div className="flex items-start justify-between gap-6 mb-8">
+  const itemVariants = {
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } }
+  };
+
+  return (
+    <motion.div 
+      className="flex-1 p-8 max-w-5xl w-full mx-auto"
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+    >
+      <motion.div variants={itemVariants}>
+        <Link href="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm">
+          <ArrowLeft className="w-4 h-4 mr-1" />
+          Back to Dashboard
+        </Link>
+      </motion.div>
+
+      <motion.div variants={itemVariants} className="flex items-start justify-between gap-6 mb-8">
         <div className="space-y-3 flex-1">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-sm px-2 py-1 bg-gray-100 text-gray-600 rounded">
-              {incident.code}
-            </span>
             <SeverityBadge severity={incident.severity} />
             <StatusPill status={incident.status} />
           </div>
@@ -131,22 +146,24 @@ export default function IncidentDetail() {
             <div className="flex items-center gap-2">
               <Input 
                 autoFocus
-                className="text-2xl font-semibold h-12"
+                className="text-2xl font-semibold h-12 bg-background border-border"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
                 onBlur={handleTitleSave}
+                aria-label="Edit title"
               />
-              <Button size="icon" variant="ghost" onClick={handleTitleSave}>
+              <Button size="icon" variant="ghost" onClick={handleTitleSave} aria-label="Save title">
                 <Save className="w-4 h-4" />
               </Button>
             </div>
           ) : (
-            <h1 className="text-3xl font-semibold tracking-tight group flex items-center gap-2">
+            <h1 className="text-3xl font-semibold tracking-tight group flex items-center gap-2 text-white">
               {incident.title}
               <button 
                 onClick={() => { setEditTitle(incident.title); setIsEditingTitle(true); }}
-                className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-900 transition-all"
+                className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-foreground transition-all focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+                aria-label="Edit incident title"
               >
                 <Edit2 className="w-4 h-4" />
               </button>
@@ -156,7 +173,7 @@ export default function IncidentDetail() {
         
         <div className="flex gap-2 shrink-0">
           <Select value={incident.status} onValueChange={handleStatusChange}>
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="w-36 bg-background border-border" aria-label="Change status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -166,65 +183,66 @@ export default function IncidentDetail() {
             </SelectContent>
           </Select>
         </div>
-      </div>
+      </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
         <div className="lg:col-span-2 space-y-8">
           
-          <section>
-            <h2 className="text-sm font-semibold text-gray-900 mb-3">Description</h2>
-            <div className="p-4 bg-white border border-gray-200 rounded-md text-gray-700 text-sm whitespace-pre-wrap leading-relaxed shadow-sm">
+          <motion.section variants={itemVariants}>
+            <h2 className="text-sm font-semibold text-white mb-3 tracking-tight">Description</h2>
+            <div className="p-4 bg-card border border-border rounded-md text-foreground text-sm whitespace-pre-wrap leading-relaxed shadow-sm">
               {incident.description || "No description provided."}
             </div>
-          </section>
+          </motion.section>
 
-          <Separator className="bg-gray-100" />
+          <Separator className="bg-border" />
 
-          <section>
-            <h2 className="text-lg font-semibold tracking-tight mb-4">Updates & Comments</h2>
+          <motion.section variants={itemVariants}>
+            <h2 className="text-lg font-semibold tracking-tight mb-4 text-white">Updates & Comments</h2>
             
             <div className="space-y-6">
               {isLoadingComments ? (
-                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full bg-accent" />
               ) : comments && comments.length > 0 ? (
                 comments.map((comment) => (
                   <div key={comment.id} className="flex gap-4">
-                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0 border border-gray-200">
-                      <span className="text-xs font-medium text-gray-500">
+                    <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center shrink-0 border border-border">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {comment.author.charAt(0).toUpperCase()}
                       </span>
                     </div>
                     <div className="flex-1 space-y-1.5">
                       <div className="flex items-baseline justify-between">
-                        <span className="font-medium text-sm text-gray-900">{comment.author}</span>
-                        <span className="text-xs text-gray-500" title={formatDateTime(comment.createdAt)}>
+                        <span className="font-medium text-sm text-white">{comment.author}</span>
+                        <span className="text-xs text-muted-foreground font-mono opacity-80" title={formatDateTime(comment.createdAt)}>
                           {formatRelativeTime(comment.createdAt)}
                         </span>
                       </div>
-                      <div className="text-sm text-gray-700 bg-white border border-gray-100 p-3 rounded-md shadow-sm">
+                      <div className="text-sm text-foreground bg-card border border-border p-3 rounded-md shadow-sm">
                         {comment.body}
                       </div>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-gray-500 italic">No comments yet.</p>
+                <p className="text-sm text-muted-foreground italic">No comments yet.</p>
               )}
             </div>
 
             <form onSubmit={handleCommentSubmit} className="mt-6 flex items-start gap-4">
-              <div className="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center shrink-0">
-                <span className="text-xs font-medium text-white">U</span>
+              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
+                <span className="text-xs font-medium text-black">U</span>
               </div>
               <div className="flex-1 space-y-2">
                 <Textarea 
                   placeholder="Post an update or comment..." 
-                  className="resize-none bg-white min-h-[80px]" 
+                  className="resize-none bg-background min-h-[80px] border-border" 
                   value={commentBody}
                   onChange={(e) => setCommentBody(e.target.value)}
+                  aria-label="Comment body"
                 />
                 <div className="flex justify-end">
-                  <Button type="submit" size="sm" disabled={!commentBody.trim() || addComment.isPending}>
+                  <Button type="submit" size="sm" disabled={!commentBody.trim() || addComment.isPending} className="bg-white text-black hover:bg-zinc-200">
                     {addComment.isPending ? "Posting..." : (
                       <>
                         <Send className="w-3.5 h-3.5 mr-2" />
@@ -235,26 +253,26 @@ export default function IncidentDetail() {
                 </div>
               </div>
             </form>
-          </section>
+          </motion.section>
         </div>
 
         <div className="space-y-8">
-          <section className="bg-white border border-gray-200 rounded-md p-5 shadow-sm space-y-4">
-            <h2 className="text-sm font-semibold text-gray-900">Details</h2>
+          <motion.section variants={itemVariants} className="bg-card border border-border rounded-md p-5 shadow-sm space-y-4">
+            <h2 className="text-sm font-semibold text-white tracking-tight">Details</h2>
             
             <div className="space-y-4 text-sm">
               <div>
-                <span className="text-gray-500 block text-xs mb-1">Owner</span>
-                <span className="font-medium text-gray-900">{incident.owner}</span>
+                <span className="text-muted-foreground block text-xs mb-1 uppercase tracking-wider">Owner</span>
+                <span className="font-medium text-white">{incident.owner}</span>
               </div>
               <div>
-                <span className="text-gray-500 block text-xs mb-1">System</span>
-                <span className="font-medium text-gray-900">{incident.affectedSystem}</span>
+                <span className="text-muted-foreground block text-xs mb-1 uppercase tracking-wider">System</span>
+                <span className="font-medium text-white">{incident.affectedSystem}</span>
               </div>
               <div>
-                <span className="text-gray-500 block text-xs mb-1">Severity</span>
+                <span className="text-muted-foreground block text-xs mb-1 uppercase tracking-wider">Severity</span>
                 <Select value={incident.severity} onValueChange={handleSeverityChange}>
-                  <SelectTrigger className="h-8 text-xs font-medium mt-1 w-full bg-white">
+                  <SelectTrigger className="h-8 text-xs font-medium mt-1 w-full bg-background border-border" aria-label="Change severity">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -265,35 +283,35 @@ export default function IncidentDetail() {
                 </Select>
               </div>
               <div>
-                <span className="text-gray-500 block text-xs mb-1">Raised</span>
-                <span className="text-gray-900">{formatDateTime(incident.raisedAt)}</span>
+                <span className="text-muted-foreground block text-xs mb-1 uppercase tracking-wider">Raised</span>
+                <span className="text-foreground font-mono text-xs">{formatDateTime(incident.raisedAt)}</span>
               </div>
               <div>
-                <span className="text-gray-500 block text-xs mb-1">Last Updated</span>
-                <span className="text-gray-900">{formatRelativeTime(incident.updatedAt)}</span>
+                <span className="text-muted-foreground block text-xs mb-1 uppercase tracking-wider">Last Updated</span>
+                <span className="text-foreground font-mono text-xs">{formatRelativeTime(incident.updatedAt)}</span>
               </div>
             </div>
-          </section>
+          </motion.section>
 
-          <section>
-            <h2 className="text-sm font-semibold text-gray-900 mb-4">Audit Trail</h2>
-            <div className="space-y-4 relative before:absolute before:inset-0 before:ml-2 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-gray-100 before:to-transparent">
+          <motion.section variants={itemVariants}>
+            <h2 className="text-sm font-semibold text-white mb-4 tracking-tight">Audit Trail</h2>
+            <div className="space-y-4 relative before:absolute before:inset-0 before:ml-2 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-px before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
               {isLoadingAudit ? (
-                <Skeleton className="h-32 w-full" />
+                <Skeleton className="h-32 w-full bg-accent" />
               ) : auditEntries && auditEntries.length > 0 ? (
                 auditEntries.map((entry) => (
                   <div key={entry.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-                    <div className="flex items-center justify-center w-4 h-4 rounded-full border border-white bg-gray-200 text-gray-500 shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow" />
-                    <div className="w-[calc(100%-2rem)] md:w-[calc(50%-1rem)] p-3 rounded-md border border-gray-100 bg-white shadow-sm text-xs">
+                    <div className="flex items-center justify-center w-3 h-3 rounded-full border border-background bg-zinc-700 text-transparent shrink-0 md:order-1 md:group-odd:-translate-x-[6px] md:group-even:translate-x-[6px] shadow-sm z-10" />
+                    <div className="w-[calc(100%-2rem)] md:w-[calc(50%-1rem)] p-3 rounded-md border border-border bg-card shadow-sm text-xs transition-colors hover:bg-white/[0.02]">
                       <div className="flex items-baseline justify-between mb-1">
-                        <span className="font-medium text-gray-900">{entry.actor}</span>
-                        <span className="text-gray-400">{formatRelativeTime(entry.createdAt)}</span>
+                        <span className="font-medium text-white">{entry.actor}</span>
+                        <span className="text-muted-foreground font-mono text-[10px] opacity-80">{formatRelativeTime(entry.createdAt)}</span>
                       </div>
-                      <div className="text-gray-600">
+                      <div className="text-muted-foreground">
                         {entry.action}
                         {entry.field && entry.newValue && (
-                          <span className="block mt-1 bg-gray-50 p-1.5 rounded text-[11px] font-mono border border-gray-100">
-                            {entry.oldValue} → {entry.newValue}
+                          <span className="block mt-2 bg-background p-2 rounded text-[11px] font-mono border border-border">
+                            {entry.oldValue} <span className="text-zinc-500 mx-1">→</span> {entry.newValue}
                           </span>
                         )}
                       </div>
@@ -301,12 +319,12 @@ export default function IncidentDetail() {
                   </div>
                 ))
               ) : (
-                <div className="text-sm text-gray-500 italic pl-6">No audit entries found.</div>
+                <div className="text-sm text-muted-foreground italic pl-6">No audit entries found.</div>
               )}
             </div>
-          </section>
+          </motion.section>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -130,7 +130,7 @@ router.post("/incidents", async (req, res) => {
     await tx.insert(auditTable).values({
       incidentId: row.id,
       actor: row.owner,
-      action: `Incident ${row.code} created`,
+      action: `Incident reported`,
       field: null,
       oldValue: null,
       newValue: row.status,
