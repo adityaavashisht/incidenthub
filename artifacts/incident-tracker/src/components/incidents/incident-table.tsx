@@ -209,15 +209,15 @@ export function IncidentTable() {
       </div>
 
       {/* Table */}
-      <Table>
+      <Table className="table-fixed">
         <TableHeader className="bg-muted/30">
           <TableRow className="hover:bg-transparent border-border">
-            <SortHeader label="Title" sortField="title" className="w-[35%]" />
-            <SortHeader label="Severity" sortField="severity" className="w-24" />
-            <SortHeader label="Status" sortField="status" className="w-32" />
-            <SortHeader label="System" sortField="affectedSystem" className="w-32" />
-            <SortHeader label="Owner" sortField="owner" className="w-32" />
-            <SortHeader label="Raised" sortField="raisedAt" className="w-32 text-right" align="right" />
+            <SortHeader label="Title" sortField="title" className="w-[34%]" />
+            <SortHeader label="Severity" sortField="severity" className="w-[10%]" />
+            <SortHeader label="Status" sortField="status" className="w-[15%]" />
+            <SortHeader label="System" sortField="affectedSystem" className="w-[16%]" />
+            <SortHeader label="Owner" sortField="owner" className="w-[14%]" />
+            <SortHeader label="Raised" sortField="raisedAt" className="w-[11%] text-right" align="right" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -254,8 +254,8 @@ export function IncidentTable() {
                   </TableCell>
                   <TableCell><SeverityBadge severity={incident.severity} /></TableCell>
                   <TableCell><StatusPill status={incident.status} /></TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{incident.affectedSystem}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{incident.owner}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm truncate">{incident.affectedSystem}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm truncate">{incident.owner}</TableCell>
                   <TableCell className="text-right text-sm text-muted-foreground whitespace-nowrap font-mono opacity-80">
                     {formatRelativeTime(incident.raisedAt)}
                   </TableCell>

@@ -1,7 +1,7 @@
 import { IncidentStatus } from "@workspace/api-client-react";
 
 export function StatusPill({ status, className = "" }: { status: IncidentStatus; className?: string }) {
-  const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium border";
+  const baseClasses = "inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[12px] font-medium border";
   
   const colors = {
     [IncidentStatus.Open]: "bg-transparent text-zinc-300 border-zinc-700",
