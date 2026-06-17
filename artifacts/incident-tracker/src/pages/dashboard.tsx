@@ -5,8 +5,9 @@ import { IncidentTable } from "@/components/incidents/incident-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatRelativeTime } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "wouter";
+import { Link, useSearchParams } from "wouter";
 import { motion } from "framer-motion";
+import { getSavedView } from "@/lib/views";
 
 function AnimatedNumber({ value }: { value: number }) {
   const [displayValue, setDisplayValue] = useState(0);
@@ -35,6 +36,8 @@ function AnimatedNumber({ value }: { value: number }) {
 export default function Dashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetDashboardSummary();
   const { data: activity, isLoading: isLoadingActivity } = useListRecentActivity({ limit: 8 });
+  const [searchParams] = useSearchParams();
+  const activeView = getSavedView(searchParams.get("view"));
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -97,7 +100,9 @@ export default function Dashboard() {
         {/* Main Table Area */}
         <motion.div variants={itemVariants} className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold tracking-tight text-white">Active Incidents</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-white">
+              {activeView ? activeView.label : "Active Incidents"}
+            </h2>
           </div>
           <IncidentTable />
         </motion.div>

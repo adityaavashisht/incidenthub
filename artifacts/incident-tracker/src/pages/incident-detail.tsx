@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SeverityBadge } from "@/components/ui/severity-badge";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
+import { CURRENT_USER } from "@/lib/current-user";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 
@@ -110,7 +111,7 @@ export default function IncidentDetail() {
     
     addComment.mutate({
       id,
-      data: { author: "Current User", body: commentBody.trim() } // Mock auth
+      data: { author: CURRENT_USER, body: commentBody.trim() } // Mock auth
     }, {
       onSuccess: () => {
         setCommentBody("");
@@ -296,7 +297,7 @@ export default function IncidentDetail() {
 
             <form onSubmit={handleCommentSubmit} className="mt-6 flex items-start gap-4">
               <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
-                <span className="text-xs font-medium text-black">U</span>
+                <span className="text-xs font-medium text-black">{CURRENT_USER.charAt(0).toUpperCase()}</span>
               </div>
               <div className="flex-1 space-y-2">
                 <Textarea 

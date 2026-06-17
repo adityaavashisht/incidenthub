@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearchParams } from "wouter";
 import {
   useListIncidents,
   Incident,
@@ -11,9 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SeverityBadge } from "@/components/ui/severity-badge";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatRelativeTime } from "@/lib/format";
-import { Search, Server, Clock } from "lucide-react";
+import { Search, Server, Clock, Bookmark, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { getSavedView } from "@/lib/views";
 import { motion, AnimatePresence } from "framer-motion";
 
 type SortKey = "title" | "severity" | "status" | "raisedAt";
@@ -63,6 +64,9 @@ export function IncidentTable() {
   const { key: sortKey, dir: sortDir } =
     SORT_OPTIONS.find((o) => o.value === sortValue) ?? SORT_OPTIONS[0];
 
+  const [searchParams] = useSearchParams();
+  const activeView = getSavedView(searchParams.get("view"));
+
   // Unfiltered fetch used to populate the owner / system dropdown options
   const { data: allIncidents } = useListIncidents({});
 
@@ -88,7 +92,10 @@ export function IncidentTable() {
   }, [allIncidents]);
 
   const sorted = useMemo(() => {
-    const rows = [...(incidents ?? [])];
+    const now = Date.now();
+    const rows = (incidents ?? []).filter((i) =>
+      activeView ? activeView.predicate(i, now) : true,
+    );
     rows.sort((a, b) => {
       let cmp = 0;
       switch (sortKey) {
@@ -107,7 +114,7 @@ export function IncidentTable() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return rows;
-  }, [incidents, sortKey, sortDir]);
+  }, [incidents, sortKey, sortDir, activeView]);
 
   if (isLoading) {
     return (
@@ -127,6 +134,32 @@ export function IncidentTable() {
 
   return (
     <div className="space-y-4">
+      {/* Active saved view chip */}
+      <AnimatePresence>
+        {activeView && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex items-center gap-2 overflow-hidden"
+          >
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-accent/40 pl-3 pr-1.5 py-1 text-sm">
+              <Bookmark className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="font-medium text-foreground">{activeView.label}</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">{activeView.description}</span>
+              <button
+                onClick={() => navigate("/")}
+                className="ml-1 flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                aria-label="Clear saved view"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Filters Bar */}
       <div className="border border-border rounded-lg bg-card/50 p-3 flex flex-wrap items-center gap-3">
         <div className="relative w-64 max-w-full">
