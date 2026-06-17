@@ -6,19 +6,17 @@ import {
   IncidentStatus,
   IncidentSeverity,
 } from "@workspace/api-client-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SeverityBadge } from "@/components/ui/severity-badge";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatRelativeTime } from "@/lib/format";
-import { Search, ArrowUp, ArrowDown, ChevronsUpDown } from "lucide-react";
+import { Search, Server, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-type SortKey = "title" | "severity" | "status" | "affectedSystem" | "owner" | "raisedAt";
+type SortKey = "title" | "severity" | "status" | "raisedAt";
 type SortDir = "asc" | "desc";
 
 const SEVERITY_ORDER: Record<string, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
@@ -29,14 +27,41 @@ const STATUS_ORDER: Record<string, number> = {
   Closed: 3,
 };
 
+const SEVERITY_ACCENT: Record<string, string> = {
+  P1: "bg-red-500",
+  P2: "bg-orange-500",
+  P3: "bg-yellow-500",
+  P4: "bg-blue-500",
+};
+
+const SORT_OPTIONS: { value: string; label: string; key: SortKey; dir: SortDir }[] = [
+  { value: "raisedAt-desc", label: "Newest first", key: "raisedAt", dir: "desc" },
+  { value: "raisedAt-asc", label: "Oldest first", key: "raisedAt", dir: "asc" },
+  { value: "severity-asc", label: "Severity (high to low)", key: "severity", dir: "asc" },
+  { value: "status-asc", label: "Status", key: "status", dir: "asc" },
+  { value: "title-asc", label: "Title (A–Z)", key: "title", dir: "asc" },
+];
+
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
 export function IncidentTable() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
   const [systemFilter, setSystemFilter] = useState<string>("all");
-  const [sortKey, setSortKey] = useState<SortKey>("raisedAt");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [sortValue, setSortValue] = useState<string>("raisedAt-desc");
+
+  const { key: sortKey, dir: sortDir } =
+    SORT_OPTIONS.find((o) => o.value === sortValue) ?? SORT_OPTIONS[0];
 
   // Unfiltered fetch used to populate the owner / system dropdown options
   const { data: allIncidents } = useListIncidents({});
@@ -84,64 +109,16 @@ export function IncidentTable() {
     return rows;
   }, [incidents, sortKey, sortDir]);
 
-  function toggleSort(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDir(key === "raisedAt" ? "desc" : "asc");
-    }
-  }
-
-  function SortHeader({
-    label,
-    sortField,
-    className,
-    align = "left",
-  }: {
-    label: string;
-    sortField: SortKey;
-    className?: string;
-    align?: "left" | "right";
-  }) {
-    const active = sortKey === sortField;
-    return (
-      <TableHead className={cn("font-medium text-muted-foreground", className)}>
-        <button
-          type="button"
-          onClick={() => toggleSort(sortField)}
-          className={cn(
-            "inline-flex items-center gap-1 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm px-1",
-            align === "right" && "flex-row-reverse",
-            active && "text-foreground",
-          )}
-          aria-label={`Sort by ${label} ${active ? (sortDir === "asc" ? "descending" : "ascending") : ""}`}
-        >
-          {label}
-          {active ? (
-            sortDir === "asc" ? (
-              <ArrowUp className="w-3.5 h-3.5" />
-            ) : (
-              <ArrowDown className="w-3.5 h-3.5" />
-            )
-          ) : (
-            <ChevronsUpDown className="w-3.5 h-3.5 opacity-40" />
-          )}
-        </button>
-      </TableHead>
-    );
-  }
-
   if (isLoading) {
     return (
-      <div className="border border-border rounded-md bg-card overflow-hidden">
-        <div className="p-4 border-b border-border flex gap-3">
+      <div className="space-y-4">
+        <div className="border border-border rounded-lg bg-card/50 p-3 flex gap-3">
           <Skeleton className="h-9 w-64 bg-accent" />
-          <Skeleton className="h-9 w-32 bg-accent" />
+          <Skeleton className="h-9 w-36 bg-accent" />
         </div>
-        <div className="p-4 space-y-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-full bg-accent" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-36 w-full bg-accent rounded-lg" />
           ))}
         </div>
       </div>
@@ -149,10 +126,10 @@ export function IncidentTable() {
   }
 
   return (
-    <div className="border border-border rounded-md bg-card overflow-hidden shadow-sm">
+    <div className="space-y-4">
       {/* Filters Bar */}
-      <div className="p-3 border-b border-border flex flex-wrap items-center gap-3 bg-card/50">
-        <div className="relative w-64">
+      <div className="border border-border rounded-lg bg-card/50 p-3 flex flex-wrap items-center gap-3">
+        <div className="relative w-64 max-w-full">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search incidents..."
@@ -206,71 +183,90 @@ export function IncidentTable() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={sortValue} onValueChange={setSortValue}>
+          <SelectTrigger className="w-48 h-9 bg-background border-border ml-auto" aria-label="Sort incidents">
+            <SelectValue placeholder="Sort by" />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      {/* Table */}
-      <Table className="table-fixed">
-        <TableHeader className="bg-muted/30">
-          <TableRow className="hover:bg-transparent border-border">
-            <SortHeader label="Title" sortField="title" className="w-[34%]" />
-            <SortHeader label="Severity" sortField="severity" className="w-[10%]" />
-            <SortHeader label="Status" sortField="status" className="w-[15%]" />
-            <SortHeader label="System" sortField="affectedSystem" className="w-[16%]" />
-            <SortHeader label="Owner" sortField="owner" className="w-[14%]" />
-            <SortHeader label="Raised" sortField="raisedAt" className="w-[11%] text-right" align="right" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      {/* Card grid */}
+      {sorted.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <AnimatePresence initial={false}>
-            {sorted.length > 0 ? (
-              sorted.map((incident: Incident, index) => (
-                <motion.tr
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ delay: Math.min(index * 0.05, 0.5), duration: 0.2 }}
-                  key={incident.id}
-                  className="cursor-pointer border-border hover:bg-white/[0.02] focus-visible:outline-none focus-visible:bg-white/[0.04] transition-colors"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      navigate(`/incidents/${incident.id}`);
-                    }
-                  }}
-                  onClick={() => navigate(`/incidents/${incident.id}`)}
-                  aria-label={`Incident ${incident.title}`}
-                >
-                  <TableCell className="font-medium text-foreground max-w-xs">
-                    <Tooltip delayDuration={300}>
-                      <TooltipTrigger asChild>
-                        <div className="truncate w-full text-left outline-none cursor-pointer">
-                          {incident.title}
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" align="start" className="max-w-[400px]">
-                        <p>{incident.title}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TableCell>
-                  <TableCell><SeverityBadge severity={incident.severity} /></TableCell>
-                  <TableCell><StatusPill status={incident.status} /></TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate">{incident.affectedSystem}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm truncate">{incident.owner}</TableCell>
-                  <TableCell className="text-right text-sm text-muted-foreground whitespace-nowrap font-mono opacity-80">
-                    {formatRelativeTime(incident.raisedAt)}
-                  </TableCell>
-                </motion.tr>
-              ))
-            ) : (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                  No incidents found matching your criteria.
-                </TableCell>
-              </TableRow>
-            )}
+            {sorted.map((incident: Incident, index) => (
+              <motion.div
+                key={incident.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.2 }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Incident ${incident.title}`}
+                onClick={() => navigate(`/incidents/${incident.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigate(`/incidents/${incident.id}`);
+                  }
+                }}
+                className="group relative cursor-pointer overflow-hidden rounded-lg border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-700 hover:bg-white/[0.02] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                {/* Severity accent strip (JIRA priority feel) */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute left-0 top-0 h-full w-1",
+                    SEVERITY_ACCENT[incident.severity] ?? "bg-zinc-600",
+                  )}
+                />
+                <div className="p-4 pl-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
+                      <Server className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{incident.affectedSystem}</span>
+                    </span>
+                    <SeverityBadge severity={incident.severity} />
+                  </div>
+
+                  <h3 className="text-sm font-medium leading-snug text-foreground line-clamp-2 group-hover:text-white transition-colors">
+                    {incident.title}
+                  </h3>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <StatusPill status={incident.status} />
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-mono opacity-80 shrink-0">
+                      <Clock className="w-3 h-3" />
+                      {formatRelativeTime(incident.raisedAt)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 border-t border-border/60 pt-3">
+                    <span
+                      aria-hidden
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-foreground"
+                    >
+                      {getInitials(incident.owner)}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">{incident.owner}</span>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
           </AnimatePresence>
-        </TableBody>
-      </Table>
+        </div>
+      ) : (
+        <div className="border border-border rounded-lg bg-card/50 py-16 text-center text-sm text-muted-foreground">
+          No incidents found matching your criteria.
+        </div>
+      )}
     </div>
   );
 }
