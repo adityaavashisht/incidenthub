@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { pool, db } from "./index";
 import { incidentsTable, commentsTable, auditTable } from "./schema";
 
@@ -351,9 +352,9 @@ const incidents: IncidentSeed[] = [
 
 async function seed() {
   console.log("Clearing existing data...");
-  await db.delete(auditTable);
-  await db.delete(commentsTable);
-  await db.delete(incidentsTable);
+  await db.execute(
+    sql`TRUNCATE TABLE ${auditTable}, ${commentsTable}, ${incidentsTable} RESTART IDENTITY CASCADE`,
+  );
 
   console.log(`Seeding ${incidents.length} incidents...`);
 
