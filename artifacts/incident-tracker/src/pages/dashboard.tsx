@@ -122,23 +122,28 @@ export default function Dashboard() {
               ) : activity && activity.length > 0 ? (
                 <div className="divide-y divide-border">
                   {activity.map((entry) => (
-                    <div key={entry.id} className="p-4 text-sm hover:bg-white/[0.02] transition-colors">
+                    <Link
+                      key={entry.id}
+                      href={`/incidents/${entry.incidentId}`}
+                      className="group block p-4 text-sm hover:bg-white/[0.02] transition-colors focus-visible:outline-none focus-visible:bg-white/[0.04]"
+                      aria-label={`View incident ${entry.incidentTitle}`}
+                    >
                       <div className="flex gap-3">
                         <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground mt-1.5 shrink-0" />
                         <div className="flex-1">
                           <p className="text-foreground leading-snug">
                             <span className="font-medium text-white">{entry.actor}</span>{" "}
                             <span className="text-muted-foreground">{entry.action}</span>{" "}
-                            <Link href={`/incidents/${entry.incidentId}`} className="font-medium text-zinc-300 hover:text-white transition-colors ml-1 focus-visible:outline-none focus-visible:underline">
+                            <span className="font-medium text-zinc-300 group-hover:text-white transition-colors">
                               {entry.incidentTitle}
-                            </Link>
+                            </span>
                           </p>
                           <p className="text-xs text-muted-foreground mt-1.5 font-mono opacity-80">
                             {formatRelativeTime(entry.createdAt)}
                           </p>
                         </div>
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               ) : (
