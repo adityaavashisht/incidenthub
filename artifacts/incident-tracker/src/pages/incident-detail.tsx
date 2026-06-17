@@ -50,6 +50,8 @@ export default function IncidentDetail() {
   const [commentBody, setCommentBody] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState("");
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [editDescription, setEditDescription] = useState("");
 
   if (isLoadingIncident || !incident) {
     return (
@@ -86,6 +88,19 @@ export default function IncidentDetail() {
       });
     } else {
       setIsEditingTitle(false);
+    }
+  };
+
+  const handleDescriptionSave = () => {
+    if (editDescription !== (incident.description ?? "")) {
+      updateIncident.mutate({ id, data: { description: editDescription } }, {
+        onSuccess: () => {
+          invalidateQueries();
+          setIsEditingDescription(false);
+        }
+      });
+    } else {
+      setIsEditingDescription(false);
     }
   };
 
@@ -189,10 +204,60 @@ export default function IncidentDetail() {
         <div className="lg:col-span-2 space-y-8">
           
           <motion.section variants={itemVariants}>
-            <h2 className="text-sm font-semibold text-white mb-3 tracking-tight">Description</h2>
-            <div className="p-4 bg-card border border-border rounded-md text-foreground text-sm whitespace-pre-wrap leading-relaxed shadow-sm">
-              {incident.description || "No description provided."}
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-white tracking-tight">Description</h2>
+              {!isEditingDescription && (
+                <button
+                  onClick={() => { setEditDescription(incident.description ?? ""); setIsEditingDescription(true); }}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 py-0.5"
+                  aria-label="Edit description"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  Edit
+                </button>
+              )}
             </div>
+            {isEditingDescription ? (
+              <div className="space-y-2">
+                <Textarea
+                  autoFocus
+                  className="resize-none bg-background border-border min-h-[120px] text-sm leading-relaxed"
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  placeholder="Describe the impact, scope, and any relevant context..."
+                  aria-label="Edit description"
+                />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    onClick={() => setIsEditingDescription(false)}
+                    className="border-border text-foreground hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={handleDescriptionSave}
+                    disabled={updateIncident.isPending}
+                    className="bg-white text-black hover:bg-zinc-200 focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <Save className="w-3.5 h-3.5 mr-2" />
+                    {updateIncident.isPending ? "Saving..." : "Save"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 bg-card border border-border rounded-md text-sm whitespace-pre-wrap leading-relaxed shadow-sm">
+                {incident.description ? (
+                  <span className="text-foreground">{incident.description}</span>
+                ) : (
+                  <span className="text-muted-foreground italic">No description provided.</span>
+                )}
+              </div>
+            )}
           </motion.section>
 
           <Separator className="bg-border" />
